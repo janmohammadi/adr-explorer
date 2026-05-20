@@ -96,14 +96,21 @@ npx adr-explorer
 
 That's it. A browser tab opens at `http://127.0.0.1:<port>/?token=…` showing the explorer.
 
-By default, ADRs are discovered under any of:
+By default, ADRs are discovered in any folder named `adr/`, `adrs/`, or `decisions/`, at any depth. That covers the common conventions:
 
-- `**/adr/*.md`
-- `**/docs/adr/*.md`
-- `**/docs/decisions/*.md`
-- `**/docs/architecture/decisions/*.md`
+- `**/adr/*.md`, `**/adrs/*.md`
+- `**/decisions/*.md`
+- nested variants like `docs/adr/*.md`, `doc/adr/*.md`, and `docs/architecture/decisions/*.md`
 
-If your ADRs live elsewhere, point `--root` at the right folder:
+ADR files must be named with a leading number (e.g. `0001-title.md`); other markdown is ignored.
+
+If your folder is named something else (e.g. `architecture-decisions/`), add it with `--glob` instead of moving files. `--glob` is repeatable and accepts a bare folder name, a folder glob, or a full file glob:
+
+```bash
+npx adr-explorer --glob architecture-decisions --glob "team/decisions/**"
+```
+
+You can also point `--root` at a specific directory to scan:
 
 ```bash
 npx adr-explorer --root path/to/decisions
@@ -125,6 +132,7 @@ Without `--with-ai`, the AI buttons are hidden and the tool runs as a viewer/ana
 | Flag | Default | Effect |
 |---|---|---|
 | `--root <dir>` | `cwd` | Directory to scan for ADRs |
+| `--glob <pattern>` | — | Extra folder/glob to scan beyond the built-in conventions. Repeatable |
 | `--with-ai` | off | Enable Distill + Insights (requires `ANTHROPIC_API_KEY`) |
 | `--read-only` | off | Suggestions are visible but Apply is disabled — files cannot be modified |
 | `--port <n>` | random | Bind to a specific port |
@@ -148,6 +156,12 @@ Without `--with-ai`, the AI buttons are hidden and the tool runs as a viewer/ana
 3. Click the **ADR Explorer** icon in the Activity Bar (left sidebar) and hit *Open ADR Explorer*, or run `ADR Explorer: Open` from the command palette.
 
 The VS Code path uses the **GitHub Copilot Language Model API** (Claude via Copilot), so no API key is needed if you have Copilot. The npx path uses the Anthropic API directly.
+
+If your ADRs live in a folder the built-in conventions don't cover, add it via the **`adrExplorer.folders`** setting (Settings → search "ADR Explorer", or `settings.json`). Each entry can be a bare folder name, a folder glob, or a full file glob — reload the window to apply:
+
+```jsonc
+"adrExplorer.folders": ["architecture-decisions", "team/decisions/**"]
+```
 
 ---
 

@@ -22,12 +22,45 @@ export interface AdrFileSystem {
   watch(rootDir: string, onChange: (event: FsWatchEvent) => void): FsDisposable;
 }
 
-/** Standard ADR locations. Both adapters use this list. */
+/**
+ * Built-in ADR folder conventions. A leading `**\/` means these match at any
+ * depth, so `**\/adr/*.md` already covers `docs/adr/`, `doc/adr/`,
+ * `anything/adr/`, etc. — likewise `**\/decisions/*.md` covers
+ * `docs/decisions/`, `architecture/decisions/`, and
+ * `docs/architecture/decisions/`. Discovery is also gated by the parser
+ * (filenames must start with a number), so a broad net here is safe.
+ *
+ * Folder names that don't match these conventions (e.g. `architecture-decisions/`)
+ * can be added via the `adrExplorer.folders` setting or the CLI `--glob` flag;
+ * see {@link resolveAdrGlobs}.
+ */
 export const ADR_GLOB_PATTERNS = [
   '**/adr/*.md',
-  '**/docs/adr/*.md',
-  '**/docs/decisions/*.md',
-  '**/docs/architecture/decisions/*.md',
+  '**/adrs/*.md',
+  '**/decisions/*.md',
 ];
 
 export const ADR_IGNORE_PATTERNS = ['**/node_modules/**'];
+
+/**
+ * Normalize a user-supplied folder or glob into a `.md` file glob. Accepts a
+ * bare folder name (`architecture-decisions`), a folder glob (`team/decisions/**`),
+ * or a full file glob (`team/decisions/**\/*.md`). Backslashes are normalized to
+ * forward slashes so Windows-style paths work. Returns `''` for blank input.
+ */
+export function normalizeAdrGlob(input: string): string {
+  const p = input.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (p === '') { return ''; }
+  if (/\.md$/i.test(p)) { return p; }          // already a file glob
+  if (p.endsWith('/**')) { return `${p}/*.md`; }
+  return `${p}/**/*.md`;                        // bare folder → match .md anywhere under it
+}
+
+/**
+ * Combine the built-in conventions with any user-supplied folders/globs.
+ * Used by both file-system adapters so discovery and watching stay in sync.
+ */
+export function resolveAdrGlobs(customGlobs: string[] = []): string[] {
+  const extra = customGlobs.map(normalizeAdrGlob).filter(g => g !== '');
+  return [...ADR_GLOB_PATTERNS, ...extra];
+}

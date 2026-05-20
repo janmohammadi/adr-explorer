@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
-import { AdrFileSystem, FsDisposable, FsWatchEvent, ADR_GLOB_PATTERNS } from '../../core/fileSystem';
+import { AdrFileSystem, FsDisposable, FsWatchEvent, resolveAdrGlobs } from '../../core/fileSystem';
 
 /**
  * VS Code-backed AdrFileSystem. Discovery & watching go through the
@@ -9,9 +9,15 @@ import { AdrFileSystem, FsDisposable, FsWatchEvent, ADR_GLOB_PATTERNS } from '..
  * with VS Code's editor through file watchers.
  */
 export class VsCodeFileSystem implements AdrFileSystem {
+  private readonly patterns: string[];
+
+  constructor(customGlobs: string[] = []) {
+    this.patterns = resolveAdrGlobs(customGlobs);
+  }
+
   async findAdrFiles(_rootDir: string): Promise<string[]> {
     const seen = new Set<string>();
-    for (const pattern of ADR_GLOB_PATTERNS) {
+    for (const pattern of this.patterns) {
       const uris = await vscode.workspace.findFiles(pattern, '**/node_modules/**');
       for (const uri of uris) {
         seen.add(uri.fsPath);
@@ -42,7 +48,7 @@ export class VsCodeFileSystem implements AdrFileSystem {
 
   watch(_rootDir: string, onChange: (event: FsWatchEvent) => void): FsDisposable {
     const watchers: vscode.FileSystemWatcher[] = [];
-    for (const pattern of ADR_GLOB_PATTERNS) {
+    for (const pattern of this.patterns) {
       const w = vscode.workspace.createFileSystemWatcher(pattern);
       w.onDidCreate(uri => onChange({ kind: 'create', path: uri.fsPath }));
       w.onDidChange(uri => onChange({ kind: 'change', path: uri.fsPath }));

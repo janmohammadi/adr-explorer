@@ -7,7 +7,8 @@ import { VsCodeWebviewHost } from './webviewHost';
 import { DistillCodeActionProvider } from './distillCodeActions';
 
 export async function activate(context: vscode.ExtensionContext) {
-  const fs = new VsCodeFileSystem();
+  const customFolders = vscode.workspace.getConfiguration('adrExplorer').get<string[]>('folders', []);
+  const fs = new VsCodeFileSystem(customFolders);
   const rootDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
   const repository = new AdrRepository(fs, rootDir);
   await repository.initialize();
@@ -42,6 +43,18 @@ export async function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     launcherView,
+    vscode.workspace.onDidChangeConfiguration(async (e) => {
+      if (!e.affectsConfiguration('adrExplorer.folders')) { return; }
+      // Discovery globs are resolved when the file system is constructed, so a
+      // settings change needs a reload to take effect.
+      const choice = await vscode.window.showInformationMessage(
+        'ADR Explorer: folder settings changed. Reload the window to apply.',
+        'Reload Window',
+      );
+      if (choice === 'Reload Window') {
+        void vscode.commands.executeCommand('workbench.action.reloadWindow');
+      }
+    }),
     vscode.commands.registerCommand('adrExplorer.open', () => {
       const opening = !host.isOpen;
       host.showPanel();

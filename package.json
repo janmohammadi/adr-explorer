@@ -53,6 +53,19 @@
     "onStartupFinished"
   ],
   "contributes": {
+    "configuration": {
+      "title": "ADR Explorer",
+      "properties": {
+        "adrExplorer.folders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Additional folders or glob patterns to scan for ADR files, on top of the built-in conventions (`adr/`, `adrs/`, `decisions/` — including when nested under `docs/`). Each entry may be a bare folder name (`architecture-decisions`), a folder glob (`team/decisions/**`), or a full file glob (`team/decisions/**/*.md`). ADR files must still be named with a leading number (e.g. `0001-title.md`). Reload the window to apply changes."
+        }
+      }
+    },
     "commands": [
       {
         "command": "adrExplorer.open",
