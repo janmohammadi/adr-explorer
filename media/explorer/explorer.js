@@ -71,6 +71,7 @@ let allEdges = [];
 let healthReport = null;
 let allInsights = [];
 let hostCaps = { aiEnabled: false, canEditFiles: false, canOpenInEditor: false };
+let discoveryInfo = { root: '', folders: [], canPersistFolders: false };
 let insightsLoading = false;
 let searchQuery = '';
 let activeStatuses = new Set();
@@ -2385,6 +2386,180 @@ function applyHostCapabilities(caps) {
   if (openBtn && !Editor.isEditing()) openBtn.style.display = hostCaps.canOpenInEditor ? '' : 'none';
 }
 
+// ===== Empty-state folder configuration =====
+// Lets the user point ADR Explorer at folders the built-in conventions miss,
+// straight from the "No ADRs found yet" screen. Applies live (the host rescans)
+// and, in VS Code, persists to the adrExplorer.folders setting.
+const EmptyConfig = {
+  init() {
+    const input = document.getElementById('empty-config-input');
+    const addBtn = document.getElementById('empty-config-add-btn');
+    const browseBtn = document.getElementById('empty-config-browse-btn');
+    if (addBtn) addBtn.addEventListener('click', () => this._add());
+    if (browseBtn) browseBtn.addEventListener('click', () => this._browse());
+    if (input) {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); this._add(); }
+      });
+    }
+  },
+
+  _browse() {
+    // VS Code opens a native OS dialog; the standalone CLI uses our own modal
+    // that walks the server's directories over the websocket.
+    if (discoveryInfo.canBrowseNative) {
+      host.postMessage({ type: 'browseFolder' });
+    } else {
+      FolderPicker.open();
+    }
+  },
+
+  _add() {
+    const input = document.getElementById('empty-config-input');
+    if (!input) return;
+    const value = input.value.trim();
+    if (!value) return;
+    const folders = (discoveryInfo.folders || []).slice();
+    if (!folders.includes(value)) folders.push(value);
+    input.value = '';
+    this._commit(folders);
+  },
+
+  _remove(folder) {
+    const folders = (discoveryInfo.folders || []).filter(f => f !== folder);
+    this._commit(folders);
+  },
+
+  _commit(folders) {
+    // Optimistically reflect the new list; the host echoes it back after rescan.
+    discoveryInfo = Object.assign({}, discoveryInfo, { folders });
+    this.render();
+    host.postMessage({ type: 'setFolders', folders });
+  },
+
+  render() {
+    const rootEl = document.getElementById('empty-config-root');
+    if (rootEl) rootEl.textContent = discoveryInfo.root || '(current folder)';
+
+    const listEl = document.getElementById('empty-config-folders');
+    if (listEl) {
+      listEl.textContent = '';
+      const folders = discoveryInfo.folders || [];
+      if (folders.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'empty-config-folders-none';
+        li.textContent = 'None yet — add one below.';
+        listEl.appendChild(li);
+      } else {
+        folders.forEach((f) => {
+          const li = document.createElement('li');
+          li.className = 'empty-config-folder';
+          const code = document.createElement('code');
+          code.textContent = f;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'empty-config-remove';
+          btn.title = 'Remove';
+          btn.setAttribute('aria-label', 'Remove ' + f);
+          btn.textContent = '×';
+          btn.addEventListener('click', () => this._remove(f));
+          li.appendChild(code);
+          li.appendChild(btn);
+          listEl.appendChild(li);
+        });
+      }
+    }
+
+    const note = document.getElementById('empty-config-note');
+    if (note) {
+      note.textContent = discoveryInfo.canPersistFolders
+        ? 'Saved to your ADR Explorer settings.'
+        : 'Applies for this session. To make it permanent, relaunch with --glob <folder>.';
+    }
+  },
+};
+
+// ===== CLI folder-picker modal =====
+// Used only when the host has no native folder dialog (the standalone CLI).
+// Navigates the server's directory tree, confined to the scan root.
+const FolderPicker = {
+  _current: '',
+  _parent: null,
+  _folderSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
+
+  init() {
+    const close = document.getElementById('folder-picker-close');
+    const cancel = document.getElementById('folder-picker-cancel');
+    const up = document.getElementById('folder-picker-up');
+    const select = document.getElementById('folder-picker-select');
+    const overlay = document.getElementById('folder-picker');
+    if (close) close.addEventListener('click', () => this.close());
+    if (cancel) cancel.addEventListener('click', () => this.close());
+    if (up) up.addEventListener('click', () => { if (this._parent !== null) this._navigate(this._parent); });
+    if (select) select.addEventListener('click', () => this._select());
+    if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) this.close(); });
+  },
+
+  open() {
+    const overlay = document.getElementById('folder-picker');
+    if (overlay) overlay.style.display = 'flex';
+    host.postMessage({ type: 'listDir', path: '' });
+  },
+
+  close() {
+    const overlay = document.getElementById('folder-picker');
+    if (overlay) overlay.style.display = 'none';
+  },
+
+  _navigate(p) {
+    host.postMessage({ type: 'listDir', path: p });
+  },
+
+  _select() {
+    if (this._current) host.postMessage({ type: 'addBrowsedFolder', path: this._current });
+    this.close();
+  },
+
+  onListing(msg) {
+    this._current = msg.current;
+    this._parent = msg.parent;
+    const cur = document.getElementById('folder-picker-current');
+    if (cur) cur.textContent = msg.current || '';
+    const up = document.getElementById('folder-picker-up');
+    if (up) up.disabled = msg.parent === null;
+
+    const list = document.getElementById('folder-picker-list');
+    if (!list) return;
+    list.textContent = '';
+    const entries = msg.entries || [];
+    if (entries.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'folder-picker-empty';
+      li.textContent = 'No subfolders here.';
+      list.appendChild(li);
+      return;
+    }
+    entries.forEach((e) => {
+      const li = document.createElement('li');
+      li.className = 'folder-picker-item';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'folder-picker-item-btn';
+      btn.title = 'Open ' + e.name;
+      const icon = document.createElement('span');
+      icon.className = 'folder-picker-item-icon';
+      icon.innerHTML = this._folderSvg; // static SVG, no user data
+      const label = document.createElement('span');
+      label.textContent = e.name;
+      btn.appendChild(icon);
+      btn.appendChild(label);
+      btn.addEventListener('click', () => this._navigate(e.path));
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  },
+};
+
 // ===== Message Handling =====
 window.addEventListener('message', (event) => {
   const msg = event.data;
@@ -2394,6 +2569,8 @@ window.addEventListener('message', (event) => {
     healthReport = msg.health || null;
     allSupersessionChains = (msg.lifecycle && msg.lifecycle.supersessionChains) || [];
     applyHostCapabilities(msg.capabilities);
+    if (msg.discovery) discoveryInfo = msg.discovery;
+    EmptyConfig.render();
     HealthDashboard.render(healthReport);
     Analytics.update(msg.lifecycle || null);
     Distill.updateAdrs();
@@ -2408,6 +2585,8 @@ window.addEventListener('message', (event) => {
   } else if (msg.type === 'notify') {
     // Lightweight surface for non-VSCode hosts. VS Code has its own modal toasts.
     try { console[msg.level === 'error' ? 'error' : msg.level === 'warn' ? 'warn' : 'log']('[ADR]', msg.message); } catch {}
+  } else if (msg.type === 'dirListing') {
+    FolderPicker.onListing(msg);
   } else if (msg.type === 'insights') {
     allInsights = msg.insights || [];
     renderGraphToolbarLists();
@@ -2462,6 +2641,8 @@ document.addEventListener('DOMContentLoaded', () => {
   HealthDashboard.init();
   Analytics.init();
   Distill.init();
+  EmptyConfig.init();
+  FolderPicker.init();
   // Impact radius slider
   const impactSlider = document.getElementById('impact-radius-slider');
   const impactValue = document.getElementById('impact-radius-value');

@@ -18,6 +18,8 @@ export interface ServerOptions {
   readOnly: boolean;
   /** Set when withAi is true. The CLI is expected to construct it. */
   lm?: LMProvider;
+  /** Extra folders/globs to scan, on top of the built-in conventions. */
+  customGlobs?: string[];
   /** Resolved absolute path of the package root (for serving static assets). */
   packageRoot: string;
 }
@@ -30,7 +32,7 @@ export interface ServerHandle {
 }
 
 export async function startServer(opts: ServerOptions): Promise<ServerHandle> {
-  const fs = new NodeFileSystem();
+  const fs = new NodeFileSystem(opts.customGlobs ?? []);
   const repo = new AdrRepository(fs, opts.rootDir);
   await repo.initialize();
 

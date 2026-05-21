@@ -17,6 +17,11 @@ export class AdrRepository {
 
   constructor(private fs: AdrFileSystem, private rootDir: string) {}
 
+  /** The directory being scanned (for display in the empty state). */
+  getRootDir(): string {
+    return this.rootDir;
+  }
+
   async initialize(): Promise<void> {
     this.adrs.clear();
     await this.scan();

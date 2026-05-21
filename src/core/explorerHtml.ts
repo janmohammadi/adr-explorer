@@ -24,7 +24,30 @@ export function buildExplorerHtml(parts: {
     <div id="empty-state" class="empty-state" style="display:none">
       <div class="empty-state-card">
         <div class="empty-state-title">No ADRs found yet</div>
-        <p class="empty-state-body">Start your first decision with <strong>deep-adr</strong> &mdash; four coding-agent skills (discovery, drafting, critique, C4 modeling) that co-think with you and push back on weak reasoning. Works with Claude Code, Cursor, Copilot, and more.</p>
+
+        <div class="empty-config">
+          <div class="empty-config-line">
+            <span class="empty-config-label">Looking in</span>
+            <code id="empty-config-root" class="empty-config-root">—</code>
+          </div>
+          <p class="empty-config-hint">Built-in folders: <code>adr/</code>, <code>adrs/</code>, <code>decisions/</code> at any depth (including under <code>docs/</code>). Files must start with a number, e.g. <code>0001-title.md</code>.</p>
+
+          <div class="empty-config-label">Scan extra folders</div>
+          <ul id="empty-config-folders" class="empty-config-folders"></ul>
+          <div class="empty-config-add">
+            <button id="empty-config-browse-btn" class="empty-config-btn empty-config-btn-secondary" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+              </svg>
+              Browse&hellip;
+            </button>
+            <input id="empty-config-input" type="text" class="empty-config-input" placeholder="or type a folder, e.g. architecture-decisions" spellcheck="false" autocomplete="off" />
+            <button id="empty-config-add-btn" class="empty-config-btn" type="button">Add</button>
+          </div>
+          <p id="empty-config-note" class="empty-config-note"></p>
+        </div>
+
+        <p class="empty-state-body">Or start your first decision with <strong>deep-adr</strong> &mdash; four coding-agent skills (discovery, drafting, critique, C4 modeling) that co-think with you and push back on weak reasoning. Works with Claude Code, Cursor, Copilot, and more.</p>
         <a class="empty-state-link" href="https://github.com/janmohammadi/deep-adr#install" target="_blank" rel="noopener noreferrer">Install the skills &rarr;</a>
       </div>
     </div>
@@ -310,6 +333,31 @@ export function buildExplorerHtml(parts: {
         <div class="distill-deep-adr-footer">
           Want to critique while you write, not after? Use the <a href="https://github.com/janmohammadi/deep-adr" target="_blank" rel="noopener noreferrer">deep-adr</a> skills with your coding agent.
         </div>
+      </div>
+    </div>
+  </div>
+  <div id="folder-picker" class="folder-picker" style="display:none">
+    <div class="folder-picker-dialog">
+      <div class="folder-picker-header">
+        <span class="folder-picker-title">Select a folder to scan for ADRs</span>
+        <button id="folder-picker-close" class="preview-close" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="folder-picker-path">
+        <button id="folder-picker-up" class="folder-picker-up" type="button" title="Up one level" aria-label="Up one level">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6"/>
+          </svg>
+        </button>
+        <code id="folder-picker-current" class="folder-picker-current"></code>
+      </div>
+      <ul id="folder-picker-list" class="folder-picker-list"></ul>
+      <div class="folder-picker-footer">
+        <button id="folder-picker-cancel" class="empty-config-btn empty-config-btn-secondary" type="button">Cancel</button>
+        <button id="folder-picker-select" class="empty-config-btn" type="button">Scan this folder</button>
       </div>
     </div>
   </div>

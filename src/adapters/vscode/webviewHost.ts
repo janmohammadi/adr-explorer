@@ -119,6 +119,27 @@ export class VsCodeWebviewHost implements Host {
     clearDistillDiagnostics: (filePath: string): void => {
       this.diagnostics.delete(vscode.Uri.file(filePath));
     },
+    browseFolder: async (): Promise<string | undefined> => {
+      const uris = await vscode.window.showOpenDialog({
+        canSelectFolders: true,
+        canSelectFiles: false,
+        canSelectMany: false,
+        openLabel: 'Scan for ADRs',
+        title: 'Select a folder to scan for ADRs',
+        defaultUri: vscode.workspace.workspaceFolders?.[0]?.uri,
+      });
+      return uris && uris[0] ? uris[0].fsPath : undefined;
+    },
+    persistFolders: async (folders: string[]): Promise<void> => {
+      // Persist to the workspace when one is open, else to the user's global
+      // settings. The config-change listener in activate() applies it live, so
+      // this only needs to write — no reload required.
+      const config = vscode.workspace.getConfiguration('adrExplorer');
+      const target = vscode.workspace.workspaceFolders?.length
+        ? vscode.ConfigurationTarget.Workspace
+        : vscode.ConfigurationTarget.Global;
+      await config.update('folders', folders, target);
+    },
   };
 
   // ----- HTML -----

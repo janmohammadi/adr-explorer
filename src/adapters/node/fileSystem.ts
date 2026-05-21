@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as chokidar from 'chokidar';
 import fastGlob = require('fast-glob');
-import { AdrFileSystem, FsDisposable, FsWatchEvent, ADR_GLOB_PATTERNS, ADR_IGNORE_PATTERNS } from '../../core/fileSystem';
+import { AdrFileSystem, FsDisposable, FsWatchEvent, ADR_IGNORE_PATTERNS, resolveAdrGlobs } from '../../core/fileSystem';
 
 /**
  * Node-backed AdrFileSystem for the CLI/web target. Discovery uses fast-glob;
@@ -10,8 +10,37 @@ import { AdrFileSystem, FsDisposable, FsWatchEvent, ADR_GLOB_PATTERNS, ADR_IGNOR
  * absolute so they round-trip through the rest of the pipeline.
  */
 export class NodeFileSystem implements AdrFileSystem {
+  private customGlobs: string[];
+  private patterns: string[];
+
+  constructor(customGlobs: string[] = []) {
+    this.customGlobs = customGlobs;
+    this.patterns = resolveAdrGlobs(customGlobs);
+  }
+
+  setCustomGlobs(globs: string[]): void {
+    this.customGlobs = globs;
+    this.patterns = resolveAdrGlobs(globs);
+  }
+
+  getCustomGlobs(): string[] {
+    return this.customGlobs;
+  }
+
+  async listSubdirectories(absDir: string): Promise<string[]> {
+    try {
+      const entries = await fs.promises.readdir(absDir, { withFileTypes: true });
+      return entries
+        .filter(e => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules')
+        .map(e => path.join(absDir, e.name))
+        .sort((a, b) => a.localeCompare(b));
+    } catch {
+      return [];
+    }
+  }
+
   async findAdrFiles(rootDir: string): Promise<string[]> {
-    const matches = await fastGlob(ADR_GLOB_PATTERNS, {
+    const matches = await fastGlob(this.patterns, {
       cwd: rootDir,
       absolute: true,
       ignore: ADR_IGNORE_PATTERNS,
@@ -31,7 +60,7 @@ export class NodeFileSystem implements AdrFileSystem {
   }
 
   watch(rootDir: string, onChange: (event: FsWatchEvent) => void): FsDisposable {
-    const watcher = chokidar.watch(ADR_GLOB_PATTERNS, {
+    const watcher = chokidar.watch(this.patterns, {
       cwd: rootDir,
       ignored: ADR_IGNORE_PATTERNS,
       ignoreInitial: true,

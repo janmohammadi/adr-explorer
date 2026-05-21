@@ -5,6 +5,7 @@ export interface CliOptions {
   open: boolean;
   readOnly: boolean;
   rootDir: string;
+  globs: string[];
   help: boolean;
   version: boolean;
 }
@@ -16,6 +17,9 @@ USAGE
 
 OPTIONS
   --root <dir>     Directory to scan for ADRs (default: current working directory)
+  --glob <pattern> Extra folder or glob to scan, on top of the built-in
+                   conventions (adr/, adrs/, decisions/, incl. under docs/).
+                   Repeatable. e.g. --glob architecture-decisions
   --port <n>       Bind to a specific port (default: random free port)
   --host <addr>    Bind address (default: 127.0.0.1; never use 0.0.0.0 unless on a trusted network)
   --with-ai        Enable Distill + Insights. Requires ANTHROPIC_API_KEY in the environment.
@@ -30,6 +34,7 @@ ENVIRONMENT
 EXAMPLES
   adr-explorer
   adr-explorer --root docs/adr --with-ai
+  adr-explorer --glob architecture-decisions --glob "team/decisions/**"
   adr-explorer --port 4040 --no-open
 `;
 
@@ -41,6 +46,7 @@ export function parseArgs(argv: string[]): CliOptions {
     open: true,
     readOnly: false,
     rootDir: process.cwd(),
+    globs: [],
     help: false,
     version: false,
   };
@@ -74,6 +80,12 @@ export function parseArgs(argv: string[]): CliOptions {
         const next = argv[++i];
         if (!next) throw new Error('--root requires a value');
         opts.rootDir = next;
+        break;
+      }
+      case '--glob': {
+        const next = argv[++i];
+        if (!next) throw new Error('--glob requires a value');
+        opts.globs.push(next);
         break;
       }
       default:

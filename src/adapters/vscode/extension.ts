@@ -7,7 +7,8 @@ import { VsCodeWebviewHost } from './webviewHost';
 import { DistillCodeActionProvider } from './distillCodeActions';
 
 export async function activate(context: vscode.ExtensionContext) {
-  const fs = new VsCodeFileSystem();
+  const customFolders = vscode.workspace.getConfiguration('adrExplorer').get<string[]>('folders', []);
+  const fs = new VsCodeFileSystem(customFolders);
   const rootDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
   const repository = new AdrRepository(fs, rootDir);
   await repository.initialize();
@@ -42,6 +43,17 @@ export async function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     launcherView,
+    vscode.workspace.onDidChangeConfiguration(async (e) => {
+      if (!e.affectsConfiguration('adrExplorer.folders')) { return; }
+      const folders = vscode.workspace.getConfiguration('adrExplorer').get<string[]>('folders', []);
+      // Skip if the file system already has these folders — e.g. the change
+      // came from the in-app folder editor, which applies before it persists.
+      if (JSON.stringify(fs.getCustomGlobs()) === JSON.stringify(folders)) { return; }
+      // Apply live: recompute discovery globs, rescan + re-watch, repaint.
+      fs.setCustomGlobs(folders);
+      await repository.initialize();
+      router.sendData();
+    }),
     vscode.commands.registerCommand('adrExplorer.open', () => {
       const opening = !host.isOpen;
       host.showPanel();

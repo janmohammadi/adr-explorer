@@ -62,6 +62,7 @@ async function main() {
     withAi: opts.withAi,
     readOnly: opts.readOnly,
     lm,
+    customGlobs: opts.globs,
     packageRoot,
   });
 

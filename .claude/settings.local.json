@@ -23,7 +23,18 @@
       "Bash(node -p \"JSON.stringify\\(require\\('./package.json'\\).scripts, null, 2\\)\")",
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(npm version *)",
+      "Bash(git check-ignore *)",
+      "Bash(git stash *)",
+      "Bash(Select-Object -Last 5)",
+      "Bash(Write-Host \"---\")",
+      "Bash(git ls-remote *)",
+      "PowerShell(git ls-remote --tags origin)",
+      "PowerShell(npm view adr-explorer version)",
+      "PowerShell(npm publish)",
+      "PowerShell(npm whoami)",
+      "PowerShell(npm view adr-explorer maintainers)"
     ]
   }
 }
