@@ -1,3 +1,4 @@
+import * as path from 'path';
 import { AdrRepository } from './repository';
 import { AdrFileSystem } from './fileSystem';
 import { Host } from './host';
@@ -54,6 +55,12 @@ export class MessageRouter {
       health,
       lifecycle,
       capabilities: this.capabilities,
+      discovery: {
+        root: this.repo.getRootDir(),
+        folders: this.fs.getCustomGlobs(),
+        canPersistFolders: !!this.host.extensions?.persistFolders,
+        canBrowseNative: !!this.host.extensions?.browseFolder,
+      },
     });
   }
 
@@ -90,6 +97,92 @@ export class MessageRouter {
       case 'saveAdr':
         this.saveAdr(msg.filePath, msg.content);
         break;
+      case 'setFolders':
+        void this.setFolders(msg.folders);
+        break;
+      case 'browseFolder':
+        void this.browseFolder();
+        break;
+      case 'listDir':
+        void this.listDir(msg.path);
+        break;
+      case 'addBrowsedFolder':
+        this.addFolderByAbsolutePath(msg.path);
+        break;
+    }
+  }
+
+  /** Open the host's native folder picker (VS Code) and add the result. */
+  private async browseFolder(): Promise<void> {
+    const pick = this.host.extensions?.browseFolder;
+    if (!pick) { return; }
+    try {
+      const chosen = await pick();
+      if (chosen) { this.addFolderByAbsolutePath(chosen); }
+    } catch (err: any) {
+      this.host.notify('error', `Folder picker failed: ${err?.message || err}`);
+    }
+  }
+
+  /**
+   * List the immediate subdirectories of `dirPath` for the CLI picker modal,
+   * confined to the scan root so the local websocket never exposes paths
+   * outside the served tree. An empty `dirPath` means the root itself.
+   */
+  private async listDir(dirPath: string): Promise<void> {
+    const root = path.resolve(this.repo.getRootDir());
+    let current = dirPath ? path.resolve(dirPath) : root;
+    // Confine to the root subtree.
+    const rel = path.relative(root, current);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) { current = root; }
+
+    const dirs = await this.fs.listSubdirectories(current);
+    const parent = current === root ? null : path.dirname(current);
+    this.host.send({
+      type: 'dirListing',
+      current,
+      parent,
+      root,
+      entries: dirs.map(p => ({ name: path.basename(p), path: p })),
+    });
+  }
+
+  /**
+   * Add a folder chosen by either picker. Stored relative to the scan root so
+   * the config is portable; folders outside the root are rejected (VS Code's
+   * file search can't reach them, and it's surprising for the CLI too).
+   */
+  private addFolderByAbsolutePath(absPath: string): void {
+    const root = path.resolve(this.repo.getRootDir());
+    const target = path.resolve(absPath);
+    let rel = path.relative(root, target);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) {
+      this.host.notify('warn', 'Pick a folder inside the project being scanned.');
+      return;
+    }
+    if (rel === '') { rel = '.'; }
+    const folderArg = rel.split(path.sep).join('/');
+    const folders = this.fs.getCustomGlobs().slice();
+    if (!folders.includes(folderArg)) { folders.push(folderArg); }
+    void this.setFolders(folders);
+  }
+
+  /**
+   * Apply a new set of user-configured ADR folders: recompute discovery
+   * patterns, rescan + re-watch from disk, broadcast the result, and (where
+   * the host supports it) persist the change so it survives restarts.
+   */
+  private async setFolders(folders: string[]): Promise<void> {
+    const cleaned = folders.map(f => f.trim()).filter(f => f !== '');
+    try {
+      this.fs.setCustomGlobs(cleaned);
+      await this.repo.initialize();
+      this.sendData();
+      if (this.host.extensions?.persistFolders) {
+        await this.host.extensions.persistFolders(cleaned);
+      }
+    } catch (err: any) {
+      this.host.notify('error', `Failed to update ADR folders: ${err?.message || err}`);
     }
   }
 

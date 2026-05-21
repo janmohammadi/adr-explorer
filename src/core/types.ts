@@ -135,8 +135,30 @@ export interface HostCapabilities {
   canOpenInEditor: boolean;
 }
 
+/** Where ADRs are being discovered, surfaced to the webview's empty state. */
+export interface DiscoveryInfo {
+  /** The directory being scanned (display-only). */
+  root: string;
+  /** User-configured extra folders/globs, on top of the built-in conventions. */
+  folders: string[];
+  /** Whether the host can persist folder changes (VS Code settings). When
+   *  false (CLI), changes apply for this session only. */
+  canPersistFolders: boolean;
+  /** Whether the host can open a native folder picker (VS Code). When false
+   *  (CLI), the webview opens its own directory-browsing modal instead. */
+  canBrowseNative: boolean;
+}
+
+/** One entry in the CLI folder-picker modal's directory listing. */
+export interface DirEntry {
+  /** Display name (the folder's basename). */
+  name: string;
+  /** Absolute path, fed back to the host to navigate or select. */
+  path: string;
+}
+
 export type ExtensionToWebviewMessage =
-  | { type: 'update'; adrs: AdrRecord[]; edges: AdrEdge[]; health: HealthReportMsg; lifecycle: LifecycleMetrics; capabilities: HostCapabilities }
+  | { type: 'update'; adrs: AdrRecord[]; edges: AdrEdge[]; health: HealthReportMsg; lifecycle: LifecycleMetrics; capabilities: HostCapabilities; discovery: DiscoveryInfo }
   | { type: 'insights'; insights: InsightMsg[] }
   | { type: 'insightsLoading'; loading: boolean }
   | { type: 'focusNode'; adrId: string }
@@ -145,6 +167,7 @@ export type ExtensionToWebviewMessage =
   | { type: 'distillAll'; reports: DistillReport[] }
   | { type: 'distillAllLoading'; loading: boolean }
   | { type: 'distillAllProgress'; completed: number; total: number }
+  | { type: 'dirListing'; current: string; parent: string | null; root: string; entries: DirEntry[] }
   | { type: 'notify'; level: 'info' | 'warn' | 'error'; message: string };
 
 export type WebviewToExtensionMessage =
@@ -157,5 +180,9 @@ export type WebviewToExtensionMessage =
   | { type: 'applyDistillAll'; adrId: string }
   | { type: 'openDistillAdr'; adrId: string }
   | { type: 'saveAdr'; filePath: string; content: string }
+  | { type: 'setFolders'; folders: string[] }
+  | { type: 'browseFolder' }
+  | { type: 'listDir'; path: string }
+  | { type: 'addBrowsedFolder'; path: string }
   | { type: 'refreshData' }
   | { type: 'ready' };

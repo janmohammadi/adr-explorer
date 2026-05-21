@@ -116,6 +116,8 @@ You can also point `--root` at a specific directory to scan:
 npx adr-explorer --root path/to/decisions
 ```
 
+**Don't know where they are, or nothing showed up?** When no ADRs are found, the **No ADRs found yet** screen shows which folder is being scanned and lets you add more — **Browse…** to pick a folder (a native dialog in VS Code, an in-app folder browser in the CLI) or just type one. Changes apply and rescan instantly, no restart needed. In the CLI this lasts for the session; in the VS Code extension it's saved to the `adrExplorer.folders` setting.
+
 ### Enabling AI features
 
 Distill and Insights require an Anthropic API key (BYOK — calls go directly from your machine to Anthropic, nothing else sees them):
@@ -157,7 +159,7 @@ Without `--with-ai`, the AI buttons are hidden and the tool runs as a viewer/ana
 
 The VS Code path uses the **GitHub Copilot Language Model API** (Claude via Copilot), so no API key is needed if you have Copilot. The npx path uses the Anthropic API directly.
 
-If your ADRs live in a folder the built-in conventions don't cover, add it via the **`adrExplorer.folders`** setting (Settings → search "ADR Explorer", or `settings.json`). Each entry can be a bare folder name, a folder glob, or a full file glob — reload the window to apply:
+If your ADRs live in a folder the built-in conventions don't cover, add it via the **`adrExplorer.folders`** setting (Settings → search "ADR Explorer", or `settings.json`). Each entry can be a bare folder name, a folder glob, or a full file glob, and changes apply live (no reload needed). You can also add folders from the explorer's empty-state screen, which writes back to this same setting:
 
 ```jsonc
 "adrExplorer.folders": ["architecture-decisions", "team/decisions/**"]

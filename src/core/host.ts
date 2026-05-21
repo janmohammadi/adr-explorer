@@ -29,5 +29,17 @@ export interface Host {
     setDistillDiagnostics?(filePath: string, suggestions: { target: string; replacement: string; reason: string; category: string }[]): void;
     /** Clear distill diagnostics for a file. */
     clearDistillDiagnostics?(filePath: string): void;
+    /**
+     * Persist the user's ADR folder configuration (VS Code writes to the
+     * `adrExplorer.folders` setting). Unset on the CLI host, where folder
+     * changes apply for the current session only.
+     */
+    persistFolders?(folders: string[]): Promise<void>;
+    /**
+     * Open a native folder picker and resolve to the chosen absolute path
+     * (or undefined if cancelled). Only VS Code provides this; the CLI host
+     * leaves it unset and the webview falls back to its own picker modal.
+     */
+    browseFolder?(): Promise<string | undefined>;
   };
 }

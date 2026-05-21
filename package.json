@@ -2,7 +2,7 @@
   "name": "adr-explorer",
   "displayName": "ADR Explorer",
   "description": "Visualize Architecture Decision Records with timeline and graph views — VS Code extension or standalone web app via npx. Pairs with deep-adr for authoring.",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "publisher": "reza-janm",
   "icon": "media/icon.png",
   "author": {
@@ -62,7 +62,7 @@
             "type": "string"
           },
           "default": [],
-          "markdownDescription": "Additional folders or glob patterns to scan for ADR files, on top of the built-in conventions (`adr/`, `adrs/`, `decisions/` — including when nested under `docs/`). Each entry may be a bare folder name (`architecture-decisions`), a folder glob (`team/decisions/**`), or a full file glob (`team/decisions/**/*.md`). ADR files must still be named with a leading number (e.g. `0001-title.md`). Reload the window to apply changes."
+          "markdownDescription": "Additional folders or glob patterns to scan for ADR files, on top of the built-in conventions (`adr/`, `adrs/`, `decisions/` — including when nested under `docs/`). Each entry may be a bare folder name (`architecture-decisions`), a folder glob (`team/decisions/**`), or a full file glob (`team/decisions/**/*.md`). ADR files must still be named with a leading number (e.g. `0001-title.md`). Changes apply live — no reload needed."
         }
       }
     },

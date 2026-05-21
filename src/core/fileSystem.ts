@@ -20,6 +20,19 @@ export interface AdrFileSystem {
   writeFile(path: string, content: string): Promise<void>;
   /** Subscribe to create/change/delete events for ADR markdown files under `rootDir`. */
   watch(rootDir: string, onChange: (event: FsWatchEvent) => void): FsDisposable;
+  /**
+   * Replace the user-configured folders/globs and recompute discovery patterns.
+   * Re-run `AdrRepository.initialize()` afterwards to rescan and re-watch.
+   */
+  setCustomGlobs(globs: string[]): void;
+  /** The current user-configured folders/globs (raw, not normalized). */
+  getCustomGlobs(): string[];
+  /**
+   * List immediate child directories of an absolute path, as absolute paths.
+   * Hidden folders, `node_modules`, and `.git` are omitted. Powers the CLI
+   * folder-picker modal. Returns `[]` if the path can't be read.
+   */
+  listSubdirectories(absDir: string): Promise<string[]>;
 }
 
 /**

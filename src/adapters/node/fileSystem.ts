@@ -10,10 +10,33 @@ import { AdrFileSystem, FsDisposable, FsWatchEvent, ADR_IGNORE_PATTERNS, resolve
  * absolute so they round-trip through the rest of the pipeline.
  */
 export class NodeFileSystem implements AdrFileSystem {
-  private readonly patterns: string[];
+  private customGlobs: string[];
+  private patterns: string[];
 
   constructor(customGlobs: string[] = []) {
+    this.customGlobs = customGlobs;
     this.patterns = resolveAdrGlobs(customGlobs);
+  }
+
+  setCustomGlobs(globs: string[]): void {
+    this.customGlobs = globs;
+    this.patterns = resolveAdrGlobs(globs);
+  }
+
+  getCustomGlobs(): string[] {
+    return this.customGlobs;
+  }
+
+  async listSubdirectories(absDir: string): Promise<string[]> {
+    try {
+      const entries = await fs.promises.readdir(absDir, { withFileTypes: true });
+      return entries
+        .filter(e => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules')
+        .map(e => path.join(absDir, e.name))
+        .sort((a, b) => a.localeCompare(b));
+    } catch {
+      return [];
+    }
   }
 
   async findAdrFiles(rootDir: string): Promise<string[]> {

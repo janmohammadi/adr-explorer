@@ -45,15 +45,14 @@ export async function activate(context: vscode.ExtensionContext) {
     launcherView,
     vscode.workspace.onDidChangeConfiguration(async (e) => {
       if (!e.affectsConfiguration('adrExplorer.folders')) { return; }
-      // Discovery globs are resolved when the file system is constructed, so a
-      // settings change needs a reload to take effect.
-      const choice = await vscode.window.showInformationMessage(
-        'ADR Explorer: folder settings changed. Reload the window to apply.',
-        'Reload Window',
-      );
-      if (choice === 'Reload Window') {
-        void vscode.commands.executeCommand('workbench.action.reloadWindow');
-      }
+      const folders = vscode.workspace.getConfiguration('adrExplorer').get<string[]>('folders', []);
+      // Skip if the file system already has these folders — e.g. the change
+      // came from the in-app folder editor, which applies before it persists.
+      if (JSON.stringify(fs.getCustomGlobs()) === JSON.stringify(folders)) { return; }
+      // Apply live: recompute discovery globs, rescan + re-watch, repaint.
+      fs.setCustomGlobs(folders);
+      await repository.initialize();
+      router.sendData();
     }),
     vscode.commands.registerCommand('adrExplorer.open', () => {
       const opening = !host.isOpen;
