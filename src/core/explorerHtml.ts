@@ -225,6 +225,7 @@ export function buildExplorerHtml(parts: {
           </div>
         </div>
         <div id="preview-meta" class="preview-meta"></div>
+        <div id="preview-links" class="preview-links"></div>
         <div id="preview-body" class="preview-body"></div>
         <div id="preview-editor" class="preview-editor" style="display:none"></div>
       </div>

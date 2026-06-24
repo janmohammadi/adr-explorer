@@ -958,6 +958,77 @@ body.resizing .resize-handle {
   font-size: 10px;
 }
 
+.preview-links {
+  padding: 10px 16px;
+  border-bottom: 1px solid #2a2b2e;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.preview-links-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.preview-links-label {
+  color: #444;
+  min-width: 80px;
+}
+
+.preview-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 280px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #1c1d20;
+  border: 1px solid #3a3b3e;
+  color: #a0a0b0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.preview-link-chip:hover {
+  background: #252630;
+  border-color: #5a5b6e;
+  color: #e0e0f0;
+}
+
+.preview-link-chip .chip-id {
+  color: #7aa2f7;
+  flex-shrink: 0;
+}
+
+.preview-link-chip .chip-title {
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-link-chip.missing {
+  cursor: default;
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.preview-link-chip.missing .chip-id {
+  color: #888;
+}
+
+.preview-link-chip.missing .chip-missing {
+  color: #e0af68;
+}
+
 .preview-body {
   flex: 1;
   overflow-y: auto;

@@ -230,6 +230,9 @@ const Preview = {
       `;
     }
 
+    // Relationship links to other ADRs (supersedes / amends / relates-to + reverse)
+    this.renderLinks(adr);
+
     // Edit button → opens inline CodeMirror editor
     if (editBtn) {
       editBtn.onclick = () => {
@@ -286,6 +289,70 @@ const Preview = {
     panel.classList.add('open');
     const handle = document.getElementById('resize-handle-preview');
     if (handle) handle.classList.add('visible');
+  },
+
+  // Render this ADR's relationships (forward + reverse) as clickable chips.
+  renderLinks(adr) {
+    const el = document.getElementById('preview-links');
+    if (!el) return;
+
+    const all = Array.isArray(allAdrs) ? allAdrs : [];
+    const reasonById = new Map((adr.relatesTo || []).map(r => [r.id, r.reason]));
+
+    // Reverse links: other ADRs that point at this one.
+    const supersededBy = all.filter(a => (a.supersedes || []).includes(adr.id)).map(a => a.id);
+    const amendedBy = all.filter(a => (a.amends || []).includes(adr.id)).map(a => a.id);
+    const relatedReverse = all
+      .filter(a => (a.relatesTo || []).some(r => r.id === adr.id))
+      .map(a => a.id);
+
+    // Forward relates-to + reverse relates-to, de-duplicated.
+    const relatesIds = [...new Set([...(adr.relatesTo || []).map(r => r.id), ...relatedReverse])];
+
+    const groups = [
+      { label: 'supersedes', ids: adr.supersedes || [] },
+      { label: 'superseded by', ids: supersededBy },
+      { label: 'amends', ids: adr.amends || [] },
+      { label: 'amended by', ids: amendedBy },
+      { label: 'relates to', ids: relatesIds },
+    ].filter(g => g.ids.length);
+
+    if (!groups.length) {
+      el.innerHTML = '';
+      el.style.display = 'none';
+      return;
+    }
+
+    el.style.display = '';
+    el.innerHTML = groups.map(g => {
+      const chips = g.ids.map(id => {
+        const rel = all.find(a => a.id === id);
+        const reason = reasonById.get(id);
+        const titleAttr = rel
+          ? escapeHtml(reason ? `${rel.title} — ${reason}` : rel.title)
+          : escapeHtml(reason || 'Referenced ADR not found in this workspace');
+        if (!rel) {
+          return `<span class="preview-link-chip missing" title="${titleAttr}">
+            <span class="chip-id">${escapeHtml(id)}</span>
+            <span class="chip-missing">?</span>
+          </span>`;
+        }
+        const dot = `<span class="preview-status-dot" style="background:${getStatusColor(rel.status)}"></span>`;
+        return `<button type="button" class="preview-link-chip" data-adr-id="${escapeHtml(id)}" title="${titleAttr}">
+          ${dot}
+          <span class="chip-id">${escapeHtml(id)}</span>
+          <span class="chip-title">${escapeHtml(rel.title)}</span>
+        </button>`;
+      }).join('');
+      return `<div class="preview-links-group">
+        <span class="preview-links-label">${g.label}:</span>
+        ${chips}
+      </div>`;
+    }).join('');
+
+    el.querySelectorAll('.preview-link-chip[data-adr-id]').forEach(chip => {
+      chip.addEventListener('click', () => selectAdr(chip.dataset.adrId));
+    });
   },
 
   close() {
